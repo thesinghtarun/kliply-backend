@@ -1,35 +1,31 @@
-
-const express = require('express');
-const chalk = require('chalk');
-const mongoose = require('mongoose');
-require('dotenv').config();
-
+require("dotenv").config();
+const chalk = require("chalk");
+const mongoose = require("mongoose");
+const express = require("express");
 const app = express();
 
-const baseUrl = process.env.BASEURL ;
+const port = process.env.PORT;
+const mongoUrl = process.env.MONGODB;
 
-// Middleware
+
 app.use(express.json());
 
-// Database Connection
-mongoose.connect(process.env.MONGODB)
-    .then(() => {
-        console.log(chalk.blue('Connected to MongoDB'));
-    })
-    .catch((err) => {
-        console.log(chalk.red('Error connecting to MongoDB:'), err);
-    });
+///Free Routes
+const guestLogin=require('./router/guestLogin');
+app.use('/api/v1',guestLogin);
 
-// Routes
-app.get(`${baseUrl}/`, (req, res) => {
-    res.send('Hello World!');
-});
-app.post(`${baseUrl}/guest-login`,require('./apis/guestLogin'));
-app.post(`${baseUrl}/feedback`, require('./apis/feedback'));
+const authentication=require('./middleware/authentication');
+app.use(authentication);
+///Authenticated Routes
+const feedback=require('./router/feedback');
+app.use('/api/v1',feedback);
 
-// Server
-app.listen(process.env.PORT, () => {
-    console.log(
-        chalk.green(`Server is running on port ${process.env.PORT}`)
-    );
-});
+
+
+mongoose
+  .connect(mongoUrl)
+  .then(() => {
+    app.listen(port, () => console.log(chalk.green(`Running on port:${port}`)));
+    return console.log(chalk.blue("MongoDB connected"));
+  })
+  .catch((e) => console.log(`Mongo Error:${e}`));
